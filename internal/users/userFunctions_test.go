@@ -2,6 +2,7 @@ package users
 
 import (
 	"botproject/internal/config"
+	"botproject/internal/logger"
 	"context"
 	"errors"
 	"testing"
@@ -11,13 +12,14 @@ import (
 )
 
 func TestInsertUserDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 	sqlErr := errors.New("ошибка выполнения SQL")
 	testsData := []struct {
 		nameTest    string
@@ -63,13 +65,14 @@ func TestInsertUserDB(t *testing.T) {
 }
 
 func TestSelectAllUsersDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 
 	testsData := []struct {
 		nameTest string
@@ -96,13 +99,14 @@ func TestSelectAllUsersDB(t *testing.T) {
 	}
 }
 func TestSelectAllUsersByAutoUpdate(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 
 	testsData := []struct {
 		nameTest string
@@ -129,13 +133,14 @@ func TestSelectAllUsersByAutoUpdate(t *testing.T) {
 	}
 }
 func TestSelectUserByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 	sqlErr := errors.New("ошибка получения пользователя")
 
 	testsData := []struct {
@@ -170,13 +175,14 @@ func TestSelectUserByIdDB(t *testing.T) {
 	}
 }
 func TestUpdateTimeFromUserByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 
 	testsData := []struct {
 		nameTest    string
@@ -226,13 +232,14 @@ func TestUpdateTimeFromUserByIdDB(t *testing.T) {
 	}
 }
 func TestUpdateTimeSendAtFromUserByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 
 	testsData := []struct {
 		nameTest     string
@@ -272,13 +279,14 @@ func TestUpdateTimeSendAtFromUserByIdDB(t *testing.T) {
 	}
 }
 func TestUpdateCoinFromUserByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newUserRepo := NewUserRepo(pool)
+	newUserRepo := NewUserRepo(pool, log)
 
 	testsData := []struct {
 		nameTest string

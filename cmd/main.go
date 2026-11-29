@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
-	"time"
 
 	api "botproject/internal/apiData"
 	coins "botproject/internal/coins"
@@ -17,39 +15,33 @@ import (
 )
 
 func main() {
-	serviceRepo := service.NewServiceRepo()
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	if cfg.DSN == "" {
-		slog.Error("Строка подключения пустая")
+		log.Error("Строка подключения пустая")
 	}
 	if cfg.TelegramToken == "" {
-		slog.Error("Ошибка токена")
+		log.Error("Ошибка токена")
 	}
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
-		slog.Error("Ошибка подключения к БД:", err)
+		log.Error("Ошибка подключения к БД:", "error", err)
 	}
 	defer pool.Close()
-	userRepo := users.NewUserRepo(pool)
-	coinRepo := coins.NewCoinRepo(pool)
-	apiRepo := &api.ApiRepo{}
-	serviceBot := service.NewServiceBotRepo(cfg)
+	serviceRepo := service.NewServiceRepo(log)
+	userRepo := users.NewUserRepo(pool, log)
+	coinRepo := coins.NewCoinRepo(pool, log)
+	apiRepo := api.NewApiRepo(log)
+	serviceBot := service.NewServiceBotRepo(cfg, log)
 
-	logger.Setup("dev")
-	slog.Info("Проект запущен")
+	log.Info("Проект запущен")
 	http.HandleFunc("/api/getAllCoin", serviceRepo.GetAllCoin(coinRepo))
 	http.HandleFunc("/api/regUser", serviceRepo.RegUser(userRepo))
 	http.HandleFunc("/api/selectCoin", serviceRepo.SelectCoin(userRepo, coinRepo))
 	http.HandleFunc("/api/startAuto", serviceRepo.StartAuto(userRepo))
 	http.HandleFunc("/api/stopAuto", serviceRepo.StopAuto(userRepo))
 	http.HandleFunc("/api/autoSendler", serviceRepo.AutoSendlerApi(userRepo))
-	go func() {
-		ticker := time.NewTicker(5 * time.Minute)
-		for range ticker.C {
-			serviceRepo.CheckCoinDB(coinRepo, apiRepo)
-		}
-	}()
-
+	go serviceRepo.UpdateCoinForTime(coinRepo, apiRepo)
 	go serviceBot.RunBot()
 	http.ListenAndServe(":8080", nil)
 }

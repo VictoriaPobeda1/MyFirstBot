@@ -18,10 +18,11 @@ type CoinFunc interface {
 
 type CoinRepo struct {
 	pool *pgxpool.Pool
+	log  *slog.Logger
 }
 
-func NewCoinRepo(pool *pgxpool.Pool) *CoinRepo {
-	return &CoinRepo{pool: pool}
+func NewCoinRepo(pool *pgxpool.Pool, log *slog.Logger) *CoinRepo {
+	return &CoinRepo{pool: pool, log: log}
 }
 
 func (cr *CoinRepo) InsertCoinDB(name string, price float64, percent_change_1h float64, price_min float64, price_max float64) error {
@@ -30,9 +31,9 @@ func (cr *CoinRepo) InsertCoinDB(name string, price float64, percent_change_1h f
 	values ($1,$2,$3,$4,$5)`
 	_, err := cr.pool.Exec(context.Background(), sql, name, price, percent_change_1h, price_min, price_max)
 	if err != nil {
-		slog.Error("Ошибка добавления монеты в БД:", "error", err)
+		cr.log.Error("Ошибка добавления монеты в БД:", "error", err)
 	} else {
-		slog.Info("Монета добавлена")
+		cr.log.Info("Монета добавлена")
 	}
 	return err
 }
@@ -42,7 +43,7 @@ func (cr *CoinRepo) SelectAllCoinsDB() ([]Coin, error) {
 	from "CriptoProject".coin;`
 	result, err := cr.pool.Query(context.Background(), sql)
 	if err != nil {
-		slog.Error("Ошибка вывода монет из БД:", "error", err)
+		cr.log.Error("Ошибка вывода монет из БД:", "error", err)
 	}
 	defer result.Close()
 	coins := []Coin{}
@@ -50,12 +51,12 @@ func (cr *CoinRepo) SelectAllCoinsDB() ([]Coin, error) {
 		c := Coin{}
 		err := result.Scan(&c.Id, &c.Name, &c.Price, &c.Percent_change_1h, &c.Price_min, &c.Price_max)
 		if err != nil {
-			slog.Error("Ошибка считывания данных о монете:", "error", err)
+			cr.log.Error("Ошибка считывания данных о монете:", "error", err)
 			continue
 		}
 		coins = append(coins, c)
 	}
-	slog.Info("Данные о монетах выведены из БД")
+	cr.log.Info("Данные о монетах выведены из БД")
 	return coins, err
 }
 
@@ -65,9 +66,9 @@ func (cr *CoinRepo) SelectCoinByIdDB(id int) (Coin, error) {
 	coin := Coin{}
 	err := cr.pool.QueryRow(context.Background(), sql, id).Scan(&coin.Id, &coin.Name, &coin.Percent_change_1h, &coin.Price, &coin.Price_max, &coin.Price_min)
 	if err != nil {
-		slog.Error("Ошибка вывода монеты из БД по id:", "error", err)
+		cr.log.Error("Ошибка вывода монеты из БД по id:", "error", err)
 	}
-	slog.Info("Данные о монете выведены из БД по id")
+	cr.log.Info("Данные о монете выведены из БД по id")
 	return coin, err
 }
 
@@ -77,9 +78,9 @@ func (cr *CoinRepo) SelectCoinByNameDB(name string) (Coin, error) {
 	coin := Coin{}
 	err := cr.pool.QueryRow(context.Background(), sql, name).Scan(&coin.Id, &coin.Name, &coin.Percent_change_1h, &coin.Price, &coin.Price_max, &coin.Price_min)
 	if err != nil {
-		slog.Error("Ошибка вывода монеты из БД по имени:", "error", err)
+		cr.log.Error("Ошибка вывода монеты из БД по имени:", "error", err)
 	}
-	slog.Info("Данные о монете выведены из БД по имени")
+	cr.log.Info("Данные о монете выведены из БД по имени")
 	return coin, err
 }
 
@@ -96,8 +97,8 @@ func (cr *CoinRepo) UpdateCoinByIdDB(price float64, percent_change_1h float64, i
 	where id=$5`
 	result, err := cr.pool.Exec(context.Background(), sql, price, percent_change_1h, coin.Price_min, coin.Price_max, id)
 	if err != nil {
-		slog.Error("Ошибка обновления данных о монете в БД:", "error", err)
+		cr.log.Error("Ошибка обновления данных о монете в БД:", "error", err)
 	}
-	slog.Info("Обновлены данные о монете")
+	cr.log.Info("Обновлены данные о монете")
 	return result, err
 }

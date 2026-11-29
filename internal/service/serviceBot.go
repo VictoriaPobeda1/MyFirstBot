@@ -16,10 +16,11 @@ type ServiceBotFunc interface {
 
 type ServiceBotRepo struct {
 	cfg config.Config
+	log *slog.Logger
 }
 
-func NewServiceBotRepo(cfg config.Config) *ServiceBotRepo {
-	return &ServiceBotRepo{cfg: cfg}
+func NewServiceBotRepo(cfg config.Config, log *slog.Logger) *ServiceBotRepo {
+	return &ServiceBotRepo{cfg: cfg, log: log}
 }
 
 func (sbr *ServiceBotRepo) RunBot() {
@@ -29,10 +30,10 @@ func (sbr *ServiceBotRepo) RunBot() {
 	}
 	bot, err := tele.NewBot(pref)
 	if err != nil {
-		slog.Error("Ошибка создания бота")
+		sbr.log.Error("Ошибка создания бота")
 		return
 	}
-	handleRepo := handles.NewHandleRepo(sbr.cfg)
+	handleRepo := handles.NewHandleRepo(sbr.cfg, sbr.log)
 	bot.Handle("/start", handleRepo.Start)
 	bot.Handle("/rates", handleRepo.Rates)
 	bot.Handle("/select", handleRepo.Select)
@@ -45,6 +46,6 @@ func (sbr *ServiceBotRepo) RunBot() {
 			handleRepo.AutoSendlerBot(bot)
 		}
 	}()
-	slog.Info("Бот запущен")
+	sbr.log.Info("Бот запущен")
 	bot.Start()
 }

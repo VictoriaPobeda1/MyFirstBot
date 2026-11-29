@@ -13,10 +13,16 @@ type ApiFunc interface {
 	GetAllCoinFromApi() DataCoin
 }
 
-type ApiRepo struct{}
+type ApiRepo struct {
+	log *slog.Logger
+}
+
+func NewApiRepo(log *slog.Logger) *ApiRepo {
+	return &ApiRepo{log: log}
+}
 
 func (ap *ApiRepo) GetAllCoinFromApi() DataCoin {
-	cfg := config.Load()
+	cfg := config.Load(ap.log)
 	client := &http.Client{}
 	req, err := http.NewRequest(
 		"GET", cfg.API_URL, nil,
@@ -27,19 +33,19 @@ func (ap *ApiRepo) GetAllCoinFromApi() DataCoin {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		slog.Error("Ошибка подключения к API:", "error", err)
+		ap.log.Error("Ошибка подключения к API:", "error", err)
 	}
 	defer resp.Body.Close()
 	var coins DataCoin
 	err = json.NewDecoder(resp.Body).Decode(&coins)
 	if err != nil {
-		slog.Error("Ошибка преобразования данных:", "error", err)
+		ap.log.Error("Ошибка преобразования данных:", "error", err)
 	}
 	if len(coins.Data) == 0 {
 		err := errors.New("Ошибка API")
-		slog.Error("Пришел пустой ответ от API", "error", err)
+		ap.log.Error("Пришел пустой ответ от API", "error", err)
 	} else {
-		slog.Info("Монеты получены с API")
+		ap.log.Info("Монеты получены с API")
 	}
 	return coins
 }

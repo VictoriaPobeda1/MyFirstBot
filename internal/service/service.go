@@ -13,12 +13,6 @@ import (
 	users "botproject/internal/users"
 )
 
-type User struct {
-	Id         string
-	NameCoin   string
-	TimeUpdate string
-}
-
 type ServiceFunc interface {
 	CheckCoinDB(coinRepo coins.CoinFunc, apiRepo api.ApiFunc)
 	CheckAutoUpdate(id_user string, userRepo users.UserRepo, coinRepo coins.CoinFunc) coins.Coin
@@ -28,12 +22,15 @@ type ServiceFunc interface {
 	StartAuto(userRepo users.UserFunc) http.HandlerFunc
 	StopAuto(userRepo users.UserFunc) http.HandlerFunc
 	AutoSendlerApi(userRepo users.UserFunc) http.HandlerFunc
+	UpdateCoinForTime()
 }
 
-type ServiceRepo struct{}
+type ServiceRepo struct {
+	log *slog.Logger
+}
 
-func NewServiceRepo() *ServiceRepo {
-	return &ServiceRepo{}
+func NewServiceRepo(log *slog.Logger) *ServiceRepo {
+	return &ServiceRepo{log: log}
 }
 
 func (sr *ServiceRepo) CheckCoinDB(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
@@ -63,7 +60,7 @@ func (sr *ServiceRepo) GetAllCoin(coinRepo coins.CoinFunc) http.HandlerFunc {
 		result, _ := coinRepo.SelectAllCoinsDB()
 		dataAllCoin, err := json.Marshal(result)
 		if err != nil {
-			slog.Error("Ошибка вывода всех монет из БД:", err)
+			sr.log.Error("Ошибка вывода всех монет из БД:", "error", err)
 		}
 		w.Write(dataAllCoin)
 	}
@@ -73,7 +70,7 @@ func (sr *ServiceRepo) RegUser(userRepo users.UserFunc) http.HandlerFunc {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
 		if err != nil {
-			slog.Error("Ошибка преобразования данных:", err)
+			sr.log.Error("Ошибка преобразования данных:", "error", err)
 		}
 		findUser, _ := userRepo.SelectUserByIdDB(user.Id)
 		if findUser.Id_user == "" {
@@ -89,7 +86,7 @@ func (sr *ServiceRepo) SelectCoin(userRepo users.UserFunc, coinRepo coins.CoinFu
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
 		if err != nil {
-			slog.Error("Ошибка преобразования данных:", err)
+			sr.log.Error("Ошибка преобразования данных:", "error", err)
 		}
 		findCoin, _ := coinRepo.SelectCoinByNameDB(user.NameCoin)
 		if findCoin.Name == "" {
@@ -105,7 +102,7 @@ func (sr *ServiceRepo) StartAuto(userRepo users.UserFunc) http.HandlerFunc {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
 		if err != nil {
-			slog.Error("Ошибка преобразования данных:", err)
+			sr.log.Error("Ошибка преобразования данных:", "error", err)
 		}
 		timeUpdate, _ := strconv.Atoi(user.TimeUpdate)
 		userRepo.UpdateTimeFromUserByIdDB(timeUpdate, true, user.Id)
@@ -117,7 +114,7 @@ func (sr *ServiceRepo) StopAuto(userRepo users.UserFunc) http.HandlerFunc {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
 		if err != nil {
-			slog.Error("Ошибка преобразования данных:", err)
+			sr.log.Error("Ошибка преобразования данных:", "error", err)
 		}
 		userRepo.UpdateTimeFromUserByIdDB(1, false, user.Id)
 		w.Write([]byte(fmt.Sprint("Выключено автообновление")))
@@ -140,8 +137,15 @@ func (sr *ServiceRepo) AutoSendlerApi(userRepo users.UserFunc) http.HandlerFunc 
 		}
 		dataAllUsers, err := json.Marshal(result)
 		if err != nil {
-			slog.Error("Ошибка преобразования данных пользователя:", err)
+			sr.log.Error("Ошибка преобразования данных пользователя:", "error", err)
 		}
 		w.Write(dataAllUsers)
+	}
+}
+
+func (sr *ServiceRepo) UpdateCoinForTime(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
+	ticker := time.NewTicker(1 * time.Minute)
+	for range ticker.C {
+		sr.CheckCoinDB(coinRepo, apiRepo)
 	}
 }

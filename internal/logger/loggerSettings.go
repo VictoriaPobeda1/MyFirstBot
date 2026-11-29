@@ -5,17 +5,14 @@ import (
 	"os"
 )
 
-func Setup(env string) {
-	var handler slog.Handler
+func New(env string) *slog.Logger {
 	if env == "prod" {
-		handler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 			Level: slog.LevelInfo,
-		})
-	} else {
-		handler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-			Level: slog.LevelDebug,
-		})
+		}))
 	}
-	logger := slog.New(handler)
-	slog.SetDefault(logger)
+
+	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	}))
 }

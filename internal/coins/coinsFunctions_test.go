@@ -2,6 +2,7 @@ package coins
 
 import (
 	"botproject/internal/config"
+	"botproject/internal/logger"
 	"context"
 	"errors"
 	"testing"
@@ -10,13 +11,14 @@ import (
 )
 
 func TestInsertCoinDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, err := pgxpool.New(context.Background(), cfg.DSN)
 	if err != nil {
 		t.Fatalf("создание пула: %v", err)
 	}
 	defer pool.Close()
-	newCoinRepo := NewCoinRepo(pool)
+	newCoinRepo := NewCoinRepo(pool, log)
 	sqlErr := errors.New("ошибка выполнения SQL")
 	testsData := []struct {
 		nameTest          string
@@ -60,10 +62,11 @@ func TestInsertCoinDB(t *testing.T) {
 	}
 }
 func TestSelectAllCoinsDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, _ := pgxpool.New(context.Background(), cfg.DSN)
 	defer pool.Close()
-	newCoinRepo := NewCoinRepo(pool)
+	newCoinRepo := NewCoinRepo(pool, log)
 
 	testsData := []struct {
 		nameTest string
@@ -90,10 +93,11 @@ func TestSelectAllCoinsDB(t *testing.T) {
 	}
 }
 func TestSelectCoinByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, _ := pgxpool.New(context.Background(), cfg.DSN)
 	defer pool.Close()
-	newCoinRepo := NewCoinRepo(pool)
+	newCoinRepo := NewCoinRepo(pool, log)
 	sqlErr := errors.New("ошибка получения монеты")
 
 	testsData := []struct {
@@ -128,10 +132,11 @@ func TestSelectCoinByIdDB(t *testing.T) {
 	}
 }
 func TestSelectCoinByNameDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, _ := pgxpool.New(context.Background(), cfg.DSN)
 	defer pool.Close()
-	newCoinRepo := NewCoinRepo(pool)
+	newCoinRepo := NewCoinRepo(pool, log)
 	sqlErr := errors.New("ошибка получения монеты")
 
 	testsData := []struct {
@@ -166,10 +171,11 @@ func TestSelectCoinByNameDB(t *testing.T) {
 	}
 }
 func TestUpdateCoinByIdDB(t *testing.T) {
-	cfg := config.Load()
+	log := logger.New("dev")
+	cfg := config.Load(log)
 	pool, _ := pgxpool.New(context.Background(), cfg.DSN)
 	defer pool.Close()
-	newCoinRepo := NewCoinRepo(pool)
+	newCoinRepo := NewCoinRepo(pool, log)
 	sqlErr := errors.New("ошибка обновления монеты")
 
 	testsData := []struct {

@@ -2,6 +2,7 @@ package bothandles
 
 import (
 	"botproject/internal/config"
+	"botproject/internal/logger"
 	"errors"
 	"testing"
 
@@ -26,29 +27,30 @@ func (c *startTestContext) Send(
 }
 
 func TestStart(t *testing.T) {
+	log := logger.New("dev")
 	ctx := &startTestContext{}
-	cfg := config.Load()
+	cfg := config.Load(log)
 	handleErr := errors.New("Ошибка подключения к API")
 	testsData := []struct {
-		nameTest string
+		nameTest   string
 		ApiBaseUrl string
-		expected error
+		expected   error
 	}{
 		{
-			nameTest: "Успешное выполнение команды",
+			nameTest:   "Успешное выполнение команды",
 			ApiBaseUrl: cfg.APIBaseURL,
-			expected: nil,
+			expected:   nil,
 		},
 		{
-			nameTest: "Ошибка выполнения команды",
+			nameTest:   "Ошибка выполнения команды",
 			ApiBaseUrl: "hthhhtp080",
-			expected: handleErr,
+			expected:   handleErr,
 		},
 	}
 	for _, testUnit := range testsData {
 		t.Setenv("API_BASE_URL", testUnit.ApiBaseUrl)
-		cfg := config.Load()
-		handle := NewHandleRepo(cfg)
+		cfg := config.Load(log)
+		handle := NewHandleRepo(cfg, log)
 		result := handle.Start(ctx)
 		t.Run(testUnit.nameTest, func(t *testing.T) {
 			if (result != nil) != (testUnit.expected != nil) {

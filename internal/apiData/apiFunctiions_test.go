@@ -2,13 +2,15 @@ package apidata
 
 import (
 	config "botproject/internal/config"
+	"botproject/internal/logger"
 	"errors"
 	"testing"
 )
 
 func TestGetAllCoinFromApi(t *testing.T) {
-	api := &ApiRepo{}
-	cfg := config.Load()
+	log := logger.New("dev")
+	api := NewApiRepo(log)
+	cfg := config.Load(log)
 	apiErr := errors.New("Ошибка API")
 	testsData := []struct {
 		nameTest string

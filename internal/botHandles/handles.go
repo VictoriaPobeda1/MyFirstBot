@@ -30,10 +30,11 @@ type HandleFunc interface {
 
 type HandleRepo struct {
 	cfg config.Config
+	log *slog.Logger
 }
 
-func NewHandleRepo(cfg config.Config) *HandleRepo {
-	return &HandleRepo{cfg: cfg}
+func NewHandleRepo(cfg config.Config, log *slog.Logger) *HandleRepo {
+	return &HandleRepo{cfg: cfg, log: log}
 }
 
 func isNumeric(s string) bool {
@@ -44,7 +45,7 @@ func (hr *HandleRepo) Start(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
 		err := errors.New("Пустые данные")
-		slog.Error("Пользователь пуст", "error", err)
+		hr.log.Error("Пользователь пуст", "error", err)
 	}
 	data := map[string]string{"ID": fmt.Sprint(c.Sender().ID)}
 	bodyBytes, _ := json.Marshal(data)
@@ -52,12 +53,12 @@ func (hr *HandleRepo) Start(c tele.Context) error {
 		"GET", fmt.Sprintf("%v/regUser", hr.cfg.APIBaseURL), bytes.NewBuffer(bodyBytes),
 	)
 	if err != nil {
-		slog.Error("Ошибка подключения к API/regUser:", "error", err)
+		hr.log.Error("Ошибка подключения к API/regUser:", "error", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	result, err := http.DefaultClient.Do(req)
 	if err != nil {
-		slog.Error("Ошибка выполнения запроса к API/regUser:", "error", err)
+		hr.log.Error("Ошибка выполнения запроса к API/regUser:", "error", err)
 		return err
 	}
 	defer result.Body.Close()
@@ -75,13 +76,13 @@ func (hr *HandleRepo) Rates(c tele.Context) error {
 	req.Header.Add("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		slog.Error("Ошибка подключения к API/getAllCoin:", "error", err)
+		hr.log.Error("Ошибка подключения к API/getAllCoin:", "error", err)
 	}
 	defer resp.Body.Close()
 	var coins []models.Coins
 	err = json.NewDecoder(resp.Body).Decode(&coins)
 	if err != nil {
-		slog.Error("Ошибка преобразования данных:", "error", err)
+		hr.log.Error("Ошибка преобразования данных:", "error", err)
 	}
 	args := c.Args()
 	if len(args) == 0 {
@@ -121,11 +122,11 @@ func (hr *HandleRepo) Rates(c tele.Context) error {
 func (hr *HandleRepo) Select(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
-		slog.Error("Пользователь пуст")
+		hr.log.Error("Пользователь пуст")
 	}
 	sendCoin := c.Args()
 	if sendCoin == nil {
-		slog.Error("Вы не ввели название монеты")
+		hr.log.Error("Вы не ввели название монеты")
 	}
 	data := map[string]string{"NameCoin": strings.Join(sendCoin, " "), "ID": fmt.Sprint(c.Sender().ID)}
 	bodyBytes, _ := json.Marshal(data)
@@ -133,12 +134,12 @@ func (hr *HandleRepo) Select(c tele.Context) error {
 		"GET", fmt.Sprintf("%v/selectCoin", hr.cfg.APIBaseURL), bytes.NewBuffer(bodyBytes),
 	)
 	if err != nil {
-		slog.Error("Ошибка подключения к API/selectCoin:", "error", err)
+		hr.log.Error("Ошибка подключения к API/selectCoin:", "error", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	result, err := http.DefaultClient.Do(req)
 	if err != nil {
-		slog.Error("Ошибка выполнения запроса API/selectCoin:", "error", err)
+		hr.log.Error("Ошибка выполнения запроса API/selectCoin:", "error", err)
 	}
 	defer result.Body.Close()
 	message, err := io.ReadAll(result.Body)
@@ -147,12 +148,12 @@ func (hr *HandleRepo) Select(c tele.Context) error {
 func (hr *HandleRepo) StartAuto(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
-		slog.Error("Пользователь пуст")
+		hr.log.Error("Пользователь пуст")
 	}
 	timeUpdate := c.Args()
 
 	if timeUpdate == nil || !isNumeric(strings.Join(timeUpdate, "")) {
-		slog.Error("Вы не задали время обновления")
+		hr.log.Error("Вы не задали время обновления")
 		return c.Send("Не задано время обновления")
 
 	} else {
@@ -162,12 +163,12 @@ func (hr *HandleRepo) StartAuto(c tele.Context) error {
 			"GET", fmt.Sprintf("%v/startAuto", hr.cfg.APIBaseURL), bytes.NewBuffer(bodyBytes),
 		)
 		if err != nil {
-			slog.Error("Ошибка подключения к API/startAuto:", "error", err)
+			hr.log.Error("Ошибка подключения к API/startAuto:", "error", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
 		result, err := http.DefaultClient.Do(req)
 		if err != nil {
-			slog.Error("Ошибка выполнения запроса API/startAuto:", "error", err)
+			hr.log.Error("Ошибка выполнения запроса API/startAuto:", "error", err)
 		}
 		defer result.Body.Close()
 		message, err := io.ReadAll(result.Body)
@@ -178,7 +179,7 @@ func (hr *HandleRepo) StartAuto(c tele.Context) error {
 func (hr *HandleRepo) StopAuto(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
-		slog.Error("Пользователь пуст")
+		hr.log.Error("Пользователь пуст")
 	}
 	data := map[string]string{"ID": fmt.Sprint(c.Sender().ID)}
 	bodyBytes, _ := json.Marshal(data)
@@ -186,12 +187,12 @@ func (hr *HandleRepo) StopAuto(c tele.Context) error {
 		"GET", fmt.Sprintf("%v/stopAuto", hr.cfg.APIBaseURL), bytes.NewBuffer(bodyBytes),
 	)
 	if err != nil {
-		slog.Error("Ошибка подключения к API/stopAuto:", "error", err)
+		hr.log.Error("Ошибка подключения к API/stopAuto:", "error", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	result, err := http.DefaultClient.Do(req)
 	if err != nil {
-		slog.Error("Ошибка выполнения запроса API/stopAuto:", "error", err)
+		hr.log.Error("Ошибка выполнения запроса API/stopAuto:", "error", err)
 	}
 	defer result.Body.Close()
 	message, err := io.ReadAll(result.Body)
@@ -205,13 +206,13 @@ func (hr *HandleRepo) AutoSendlerBot(b *tele.Bot) {
 	req.Header.Add("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		slog.Error("Ошибка подключения к API/autoSendler:", "error", err)
+		hr.log.Error("Ошибка подключения к API/autoSendler:", "error", err)
 	}
 	defer resp.Body.Close()
 	var usersCoin []models.UserCoin
 	err = json.NewDecoder(resp.Body).Decode(&usersCoin)
 	if err != nil {
-		slog.Error("Ошибка преобразования данных:", "error", err)
+		hr.log.Error("Ошибка преобразования данных:", "error", err)
 	}
 	now := time.Now()
 	for i := range usersCoin {
@@ -229,7 +230,7 @@ func (hr *HandleRepo) AutoSendlerBot(b *tele.Bot) {
 			partText := fmt.Sprintf("Текущий курс по выбранной тобой монете такой:\nМонета: %s\nЦена:%f$\nИзменение за час:%f%%\nМинимальная цена:%f$\nМаксимальная цена:%f$", name, price, percentChange1h, priceMin, priceMax)
 			_, err = b.Send(tele.ChatID(idUser), partText)
 			if err != nil {
-				slog.Error("Ошибка отправки:", "error", err)
+				hr.log.Error("Ошибка отправки:", "error", err)
 			}
 		}
 	}
