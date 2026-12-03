@@ -16,7 +16,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
-	models "botproject/internal/models"
+	models "botproject/internal/coins"
 )
 
 type HandleFunc interface {
@@ -28,20 +28,20 @@ type HandleFunc interface {
 	AutoSendlerBot(b tele.Bot)
 }
 
-type HandleRepo struct {
+type Handle struct {
 	cfg config.Config
 	log *slog.Logger
 }
 
-func NewHandleRepo(cfg config.Config, log *slog.Logger) *HandleRepo {
-	return &HandleRepo{cfg: cfg, log: log}
+func NewHandle(cfg config.Config, log *slog.Logger) *Handle {
+	return &Handle{cfg: cfg, log: log}
 }
 
 func isNumeric(s string) bool {
 	_, err := strconv.Atoi(s)
 	return err == nil
 }
-func (hr *HandleRepo) Start(c tele.Context) error {
+func (hr *Handle) Start(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
 		err := errors.New("Пустые данные")
@@ -68,7 +68,7 @@ func (hr *HandleRepo) Start(c tele.Context) error {
 	}
 	return c.Send(string(message))
 }
-func (hr *HandleRepo) Rates(c tele.Context) error {
+func (hr *Handle) Rates(c tele.Context) error {
 	client := &http.Client{}
 	req, err := http.NewRequest(
 		"GET", fmt.Sprintf("%v/getAllCoin", hr.cfg.APIBaseURL), nil,
@@ -79,7 +79,7 @@ func (hr *HandleRepo) Rates(c tele.Context) error {
 		hr.log.Error("Ошибка подключения к API/getAllCoin:", "error", err)
 	}
 	defer resp.Body.Close()
-	var coins []models.Coins
+	var coins []models.Coin
 	err = json.NewDecoder(resp.Body).Decode(&coins)
 	if err != nil {
 		hr.log.Error("Ошибка преобразования данных:", "error", err)
@@ -119,7 +119,7 @@ func (hr *HandleRepo) Rates(c tele.Context) error {
 	}
 	return c.Send("Все монеты выведены")
 }
-func (hr *HandleRepo) Select(c tele.Context) error {
+func (hr *Handle) Select(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
 		hr.log.Error("Пользователь пуст")
@@ -145,7 +145,7 @@ func (hr *HandleRepo) Select(c tele.Context) error {
 	message, err := io.ReadAll(result.Body)
 	return c.Send(string(message))
 }
-func (hr *HandleRepo) StartAuto(c tele.Context) error {
+func (hr *Handle) StartAuto(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
 		hr.log.Error("Пользователь пуст")
@@ -176,7 +176,7 @@ func (hr *HandleRepo) StartAuto(c tele.Context) error {
 	}
 
 }
-func (hr *HandleRepo) StopAuto(c tele.Context) error {
+func (hr *Handle) StopAuto(c tele.Context) error {
 	user := c.Sender()
 	if user == nil {
 		hr.log.Error("Пользователь пуст")
@@ -198,7 +198,7 @@ func (hr *HandleRepo) StopAuto(c tele.Context) error {
 	message, err := io.ReadAll(result.Body)
 	return c.Send(string(message))
 }
-func (hr *HandleRepo) AutoSendlerBot(b *tele.Bot) {
+func (hr *Handle) AutoSendlerBot(b *tele.Bot) {
 	client := &http.Client{}
 	req, err := http.NewRequest(
 		"GET", fmt.Sprintf("%v/autoSendler", hr.cfg.APIBaseURL), nil,

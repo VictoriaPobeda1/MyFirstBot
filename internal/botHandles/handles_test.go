@@ -50,7 +50,7 @@ func TestStart(t *testing.T) {
 	for _, testUnit := range testsData {
 		t.Setenv("API_BASE_URL", testUnit.ApiBaseUrl)
 		cfg := config.Load(log)
-		handle := NewHandleRepo(cfg, log)
+		handle := NewHandle(cfg, log)
 		result := handle.Start(ctx)
 		t.Run(testUnit.nameTest, func(t *testing.T) {
 			if (result != nil) != (testUnit.expected != nil) {

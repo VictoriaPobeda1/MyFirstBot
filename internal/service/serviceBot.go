@@ -33,7 +33,7 @@ func (sbr *ServiceBotRepo) RunBot() {
 		sbr.log.Error("Ошибка создания бота")
 		return
 	}
-	handleRepo := handles.NewHandleRepo(sbr.cfg, sbr.log)
+	handleRepo := handles.NewHandle(sbr.cfg, sbr.log)
 	bot.Handle("/start", handleRepo.Start)
 	bot.Handle("/rates", handleRepo.Rates)
 	bot.Handle("/select", handleRepo.Select)

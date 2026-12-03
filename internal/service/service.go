@@ -25,15 +25,15 @@ type ServiceFunc interface {
 	UpdateCoinForTime()
 }
 
-type ServiceRepo struct {
+type Service struct {
 	log *slog.Logger
 }
 
-func NewServiceRepo(log *slog.Logger) *ServiceRepo {
-	return &ServiceRepo{log: log}
+func NewService(log *slog.Logger) *Service {
+	return &Service{log: log}
 }
 
-func (sr *ServiceRepo) CheckCoinDB(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
+func (sr *Service) CheckCoinDB(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
 	allCoins := apiRepo.GetAllCoinFromApi()
 	for i := 0; i < len(allCoins.Data); i++ {
 		nameCoin := allCoins.Data[i].Name
@@ -47,7 +47,7 @@ func (sr *ServiceRepo) CheckCoinDB(coinRepo coins.CoinFunc, apiRepo api.ApiFunc)
 		}
 	}
 }
-func (sr *ServiceRepo) CheckAutoUpdate(id_user string, userRepo users.UserRepo, coinRepo coins.CoinFunc) coins.Coin {
+func (sr *Service) CheckAutoUpdate(id_user string, userRepo users.UserRepo, coinRepo coins.CoinFunc) coins.Coin {
 	userById, _ := userRepo.SelectUserByIdDB(id_user)
 	coin := coins.Coin{}
 	if userById.Auto_update {
@@ -55,7 +55,7 @@ func (sr *ServiceRepo) CheckAutoUpdate(id_user string, userRepo users.UserRepo, 
 	}
 	return coin
 }
-func (sr *ServiceRepo) GetAllCoin(coinRepo coins.CoinFunc) http.HandlerFunc {
+func (sr *Service) GetAllCoin(coinRepo coins.CoinFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		result, _ := coinRepo.SelectAllCoinsDB()
 		dataAllCoin, err := json.Marshal(result)
@@ -65,7 +65,7 @@ func (sr *ServiceRepo) GetAllCoin(coinRepo coins.CoinFunc) http.HandlerFunc {
 		w.Write(dataAllCoin)
 	}
 }
-func (sr *ServiceRepo) RegUser(userRepo users.UserFunc) http.HandlerFunc {
+func (sr *Service) RegUser(userRepo users.UserFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
@@ -81,7 +81,7 @@ func (sr *ServiceRepo) RegUser(userRepo users.UserFunc) http.HandlerFunc {
 		}
 	}
 }
-func (sr *ServiceRepo) SelectCoin(userRepo users.UserFunc, coinRepo coins.CoinFunc) http.HandlerFunc {
+func (sr *Service) SelectCoin(userRepo users.UserFunc, coinRepo coins.CoinFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
@@ -97,7 +97,7 @@ func (sr *ServiceRepo) SelectCoin(userRepo users.UserFunc, coinRepo coins.CoinFu
 		}
 	}
 }
-func (sr *ServiceRepo) StartAuto(userRepo users.UserFunc) http.HandlerFunc {
+func (sr *Service) StartAuto(userRepo users.UserFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
@@ -109,7 +109,7 @@ func (sr *ServiceRepo) StartAuto(userRepo users.UserFunc) http.HandlerFunc {
 		w.Write([]byte(fmt.Sprint("Запущено автообновление")))
 	}
 }
-func (sr *ServiceRepo) StopAuto(userRepo users.UserFunc) http.HandlerFunc {
+func (sr *Service) StopAuto(userRepo users.UserFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var user User
 		err := json.NewDecoder(r.Body).Decode(&user)
@@ -120,7 +120,7 @@ func (sr *ServiceRepo) StopAuto(userRepo users.UserFunc) http.HandlerFunc {
 		w.Write([]byte(fmt.Sprint("Выключено автообновление")))
 	}
 }
-func (sr *ServiceRepo) AutoSendlerApi(userRepo users.UserFunc) http.HandlerFunc {
+func (sr *Service) AutoSendlerApi(userRepo users.UserFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		result, _ := userRepo.SelectAllUsersByAutoUpdate()
 		if len(result) > 0 {
@@ -143,8 +143,8 @@ func (sr *ServiceRepo) AutoSendlerApi(userRepo users.UserFunc) http.HandlerFunc 
 	}
 }
 
-func (sr *ServiceRepo) UpdateCoinForTime(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
-	ticker := time.NewTicker(1 * time.Minute)
+func (sr *Service) UpdateCoinForTime(coinRepo coins.CoinFunc, apiRepo api.ApiFunc) {
+	ticker := time.NewTicker(5 * time.Minute)
 	for range ticker.C {
 		sr.CheckCoinDB(coinRepo, apiRepo)
 	}

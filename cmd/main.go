@@ -28,7 +28,7 @@ func main() {
 		log.Error("Ошибка подключения к БД:", "error", err)
 	}
 	defer pool.Close()
-	serviceRepo := service.NewServiceRepo(log)
+	serviceRepo := service.NewService(log)
 	userRepo := users.NewUserRepo(pool, log)
 	coinRepo := coins.NewCoinRepo(pool, log)
 	apiRepo := api.NewApiRepo(log)

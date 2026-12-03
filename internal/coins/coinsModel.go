@@ -1,5 +1,7 @@
 package coins
 
+import "time"
+
 type Coin struct {
 	Id                int
 	Name              string
@@ -7,4 +9,17 @@ type Coin struct {
 	Percent_change_1h float64
 	Price_min         float64
 	Price_max         float64
+}
+
+type UserCoin struct {
+	Id_coin           int
+	Name              string
+	Price             float64
+	Percent_change_1h float64
+	Price_min         float64
+	Price_max         float64
+	Auto_update       bool
+	Time_update       int
+	Id_user           string
+	Time_send_at      time.Time
 }
